@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owl Society — Global Intelligence Monitor</title>
+  <meta name="description" content="Real-time global event monitoring dashboard — earthquakes, wildfires, flights, storms, and maritime traffic.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦉</text></svg>">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode">
+
+  <!-- Scanline Overlay -->
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <!-- ══════════ TOP NAV ══════════ -->
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="owl-icon">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+          <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="1"/>
+          <ellipse cx="14" cy="18" rx="4" ry="5" fill="currentColor" opacity="0.9"/>
+          <ellipse cx="26" cy="18" rx="4" ry="5" fill="currentColor" opacity="0.9"/>
+          <circle cx="14" cy="18" r="2" fill="#050a0f"/>
+          <circle cx="26" cy="18" r="2" fill="#050a0f"/>
+          <circle cx="15" cy="17" r="0.8" fill="currentColor"/>
+          <circle cx="27" cy="17" r="0.8" fill="currentColor"/>
+          <path d="M17 26 Q20 28 23 26" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M10 14 L7 8 L13 11" fill="currentColor" opacity="0.7"/>
+          <path d="M30 14 L33 8 L27 11" fill="currentColor" opacity="0.7"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">OWL SOCIETY</span>
+        <span class="brand-sub">GLOBAL INTELLIGENCE MONITOR</span>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="system-status" id="systemStatus">
+        <div class="status-pulse"></div>
+        <span id="statusText">INITIALIZING...</span>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="nav-clock">
+        <div class="clock-label">UTC</div>
+        <div class="clock-time" id="utcClock">--:--:--</div>
+        <div class="clock-date" id="utcDate">----/--/--</div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+        <span class="toggle-icon">◐</span>
+      </button>
+      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle Sidebar">
+        <span>☰</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ══════════ LEFT SIDEBAR ══════════ -->
+  <aside class="sidebar-left" id="sidebarLeft">
+    <div class="sidebar-section">
+      <div class="section-title">SEARCH LOCATION</div>
+      <div class="search-box">
+        <input type="text" id="locationSearch" placeholder="Enter city or coordinates..." autocomplete="off">
+        <button id="searchBtn" title="Search">⌕</button>
+      </div>
+      <div id="searchResults" class="search-results hidden"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">INTELLIGENCE LAYERS</div>
+      <div class="layer-list">
+
+        <div class="layer-item" data-layer="earthquakes">
+          <div class="layer-toggle active" data-layer="earthquakes">
+            <div class="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="layer-icon quake-icon">⬡</div>
+          <div class="layer-info">
+            <span class="layer-name">SEISMIC</span>
+            <span class="layer-sub">Earthquakes · USGS</span>
+          </div>
+          <div class="layer-count" id="count-earthquakes">—</div>
+        </div>
+
+        <div class="layer-item" data-layer="wildfires">
+          <div class="layer-toggle active" data-layer="wildfires">
+            <div class="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="layer-icon fire-icon">△</div>
+          <div class="layer-info">
+            <span class="layer-name">WILDFIRES</span>
+            <span class="layer-sub">Active Fires · NASA</span>
+          </div>
+          <div class="layer-count" id="count-wildfires">—</div>
+        </div>
+
+        <div class="layer-item" data-layer="flights">
+          <div class="layer-toggle active" data-layer="flights">
+            <div class="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="layer-icon flight-icon">✈</div>
+          <div class="layer-info">
+            <span class="layer-name">AVIATION</span>
+            <span class="layer-sub">Live Aircraft · OpenSky</span>
+          </div>
+          <div class="layer-count" id="count-flights">—</div>
+        </div>
+
+        <div class="layer-item" data-layer="storms">
+          <div class="layer-toggle active" data-layer="storms">
+            <div class="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="layer-icon storm-icon">⬟</div>
+          <div class="layer-info">
+            <span class="layer-name">WEATHER</span>
+            <span class="layer-sub">Alerts & Storms</span>
+          </div>
+          <div class="layer-count" id="count-storms">—</div>
+        </div>
+
+        <div class="layer-item" data-layer="ships">
+          <div class="layer-toggle active" data-layer="ships">
+            <div class="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="layer-icon ship-icon">⬡</div>
+          <div class="layer-info">
+            <span class="layer-name">MARITIME</span>
+            <span class="layer-sub">Vessel Traffic · AIS</span>
+          </div>
+          <div class="layer-count" id="count-ships">—</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">TIME FILTER</div>
+      <div class="timeline-control">
+        <div class="timeline-labels">
+          <span>1h</span><span>6h</span><span>12h</span><span>24h</span>
+        </div>
+        <input type="range" id="timelineSlider" min="1" max="24" value="24" step="1">
+        <div class="timeline-value">Last <span id="timelineValue">24</span>h</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">HEATMAP OVERLAY</div>
+      <div class="layer-item" data-layer="heatmap">
+        <div class="layer-toggle" data-layer="heatmap" id="heatmapToggle">
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+        <div class="layer-icon heat-icon">⬡</div>
+        <div class="layer-info">
+          <span class="layer-name">DENSITY MAP</span>
+          <span class="layer-sub">Event concentration</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section legend-section">
+      <div class="section-title">SEVERITY SCALE</div>
+      <div class="legend-list">
+        <div class="legend-item"><span class="legend-dot" style="background:#39ff14"></span> Low / Minor</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ffbe0b"></span> Moderate</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff6b00"></span> High</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff006e"></span> Critical</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════ MAP ══════════ -->
+  <div id="map">
+    <div class="map-loading" id="mapLoading">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">INITIALIZING GLOBAL SURVEILLANCE...</div>
+    </div>
+  </div>
+
+  <!-- ══════════ RIGHT ANALYTICS PANEL ══════════ -->
+  <aside class="panel-right" id="panelRight">
+    <div class="panel-header">
+      <span class="panel-title">LIVE ANALYTICS</span>
+      <div class="panel-refresh" id="panelRefresh" title="Refresh Data">↻</div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="stat-card total">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">TOTAL EVENTS</div>
+        <div class="stat-bar"><div class="stat-fill" id="bar-total" style="width:100%"></div></div>
+      </div>
+
+      <div class="stat-card quake">
+        <div class="stat-icon">⬡</div>
+        <div class="stat-value" id="stat-earthquakes">0</div>
+        <div class="stat-label">EARTHQUAKES 24H</div>
+        <div class="stat-detail" id="detail-earthquakes">Max M0.0</div>
+      </div>
+
+      <div class="stat-card fire">
+        <div class="stat-icon">△</div>
+        <div class="stat-value" id="stat-wildfires">0</div>
+        <div class="stat-label">ACTIVE FIRES</div>
+        <div class="stat-detail" id="detail-wildfires">Global</div>
+      </div>
+
+      <div class="stat-card flight">
+        <div class="stat-icon">✈</div>
+        <div class="stat-value" id="stat-flights">0</div>
+        <div class="stat-label">LIVE AIRCRAFT</div>
+        <div class="stat-detail" id="detail-flights">Airborne now</div>
+      </div>
+
+      <div class="stat-card storm">
+        <div class="stat-icon">⬟</div>
+        <div class="stat-value" id="stat-storms">0</div>
+        <div class="stat-label">WEATHER ALERTS</div>
+        <div class="stat-detail" id="detail-storms">Active warnings</div>
+      </div>
+
+      <div class="stat-card ship">
+        <div class="stat-icon">⬡</div>
+        <div class="stat-value" id="stat-ships">0</div>
+        <div class="stat-label">VESSELS TRACKED</div>
+        <div class="stat-detail" id="detail-ships">Marine traffic</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">RECENT ALERTS</div>
+      <div class="alert-feed" id="alertFeed">
+        <div class="alert-placeholder">Awaiting data...</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">API STATUS</div>
+      <div class="api-status-list" id="apiStatusList">
+        <div class="api-status-item">
+          <span class="api-dot connecting"></span>
+          <span class="api-name">USGS Seismic</span>
+          <span class="api-state" id="api-usgs">CONNECTING</span>
+        </div>
+        <div class="api-status-item">
+          <span class="api-dot connecting"></span>
+          <span class="api-name">NASA FIRMS</span>
+          <span class="api-state" id="api-nasa">CONNECTING</span>
+        </div>
+        <div class="api-status-item">
+          <span class="api-dot connecting"></span>
+          <span class="api-name">OpenSky Net</span>
+          <span class="api-state" id="api-opensky">CONNECTING</span>
+        </div>
+        <div class="api-status-item">
+          <span class="api-dot connecting"></span>
+          <span class="api-name">Weather Svc</span>
+          <span class="api-state" id="api-weather">CONNECTING</span>
+        </div>
+        <div class="api-status-item">
+          <span class="api-dot connecting"></span>
+          <span class="api-name">Maritime AIS</span>
+          <span class="api-state" id="api-maritime">CONNECTING</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════ BOTTOM STATUS BAR ══════════ -->
+  <div class="status-bar" id="statusBar">
+    <div class="status-item">
+      <span class="status-label">LAST UPDATE</span>
+      <span class="status-val" id="lastUpdate">--:--:--</span>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <span class="status-label">API CONNECTIONS</span>
+      <span class="status-val" id="apiConnections">0 / 5</span>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <span class="status-label">CURSOR</span>
+      <span class="status-val" id="mapCoords">LAT 0.000 · LNG 0.000</span>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <span class="status-label">ZOOM</span>
+      <span class="status-val" id="mapZoom">2</span>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <span class="status-label">REFRESH</span>
+      <span class="status-val" id="nextRefresh">60s</span>
+    </div>
+  </div>
+
+  <!-- ══════════ POPUP DETAIL MODAL ══════════ -->
+  <div class="event-modal hidden" id="eventModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-category" id="modalCategory">EVENT</span>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div class="modal-title" id="modalTitle">—</div>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <a class="modal-link" id="modalLink" href="#" target="_blank" rel="noopener">VIEW SOURCE →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+  <script src="apiService.js"></script>
+  <script src="mapLayers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
